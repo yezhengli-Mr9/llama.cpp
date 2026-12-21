@@ -1133,6 +1133,12 @@ public:
         return mtmd_cap.chat;
     }
 
+    // a decision over a non-causal context reads its whole prompt in one batch, see server_slot::can_split(),
+    // so the questions cannot continue from a shared prefix
+    bool can_share_decision_prompt() const {
+        return decision.can_share_prompt() && llama_get_causal_attn(ctx_tgt);
+    }
+
     server_decision_context decision;
 
     server_queue    queue_tasks;
@@ -7012,7 +7018,7 @@ void server_routes::init_routes() {
                     }
                 }
             }
-            if (decision.can_share_prompt()) {
+            if (ctx_server.can_share_decision_prompt()) {
                 tasks = server_decision_group_tasks(std::move(tasks), params.n_parallel);
             }
             rd.post_tasks(std::move(tasks));

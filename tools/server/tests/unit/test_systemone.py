@@ -437,6 +437,31 @@ def test_systemone_noncausal_parallel():
         assert_answers_close(single["angry"], answers["angry"], 1e-6)
 
 
+@pytest.mark.fresh_server
+@pytest.mark.parametrize("images", [[], ["IMG_BASE64_URI_0"]])
+def test_systemone_noncausal_no_shared_prompt(images: list[str]):
+    global server
+    # a non-causal decision reads its whole prompt in one batch, the questions must not share a prefix
+    data = {"state": TEST_STATE, "questions": TEST_QUESTIONS, "images": [get_img_url(img) for img in images]}
+
+    def decide(n_slots: int) -> dict:
+        global server
+        server = ServerPreset.tinydecision("pplx-decider")
+        # like the pplx-decider-flash models
+        server.override_kv = "qwen35.attention.causal=bool:false"
+        server.n_slots = n_slots
+        server.start()
+        res = server.make_request("POST", "/v1/systemone", data=data)
+        assert res.status_code == 200
+        server.stop()
+        return res.body["answers"]
+
+    parallel = decide(len(TEST_QUESTIONS))
+    single = decide(1)
+    for qid in TEST_QUESTIONS:
+        assert_answers_close(single[qid], parallel[qid], 1e-6)
+
+
 def test_systemone_d1_special_tokens():
     global server
     server = ServerPreset.tinydecision("lfm3-d1-omni")
