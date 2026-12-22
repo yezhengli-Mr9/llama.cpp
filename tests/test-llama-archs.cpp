@@ -1734,7 +1734,7 @@ static int test_backends(const std::string & arch_filter, const size_t seed, con
                         snprintf(nmse_str, sizeof(nmse_str), "(%.2e)", nmse_val);
                         status_nmse = "\033[1;32mOK\033[0m";
                         const bool nemochonk_webgpu = arch == LLM_ARCH_NEMOCHONK && dc.devs.size() == 1 &&
-                            strcmp(ggml_backend_dev_name(dc.devs.front()), "WebGPU") == 0;
+                            strcmp(ggml_backend_reg_name(ggml_backend_dev_backend_reg(dc.devs.front())), "WebGPU") == 0;
                         // hrm_text repeats its stacks, which accumulates rounding error
                         const double nmse_max = arch == LLM_ARCH_HRM_TEXT || nemochonk_webgpu ? 5e-4 : 1e-4;
                         if (nmse_val > nmse_max) {
